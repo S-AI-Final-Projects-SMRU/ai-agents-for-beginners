@@ -1,0 +1,57 @@
+=== R17-T010 VERIFICATION REPORT ===
+
+1. Tool Versions
+- python3 --version: Python 3.15.2
+- git --version: git version 2.50.1 (Apple Git-155)
+- platform.platform(): macOS-26.6.2-arm64-arm-64bit-Mach-O
+
+2. Inputs & Expected vs. Actual Results
+- input='red apple' | expected=[('A', 2), ('B', 1)] | actual=[('A', 2), ('B', 1)] | status=MATCH
+- input='apple' | expected=[('A', 1), ('B', 1)] | actual=[('A', 1), ('B', 1)] | status=MATCH
+- input='ocean' | expected=[] | actual=[] | status=MATCH
+- input='GREEN Apple' | expected=[('B', 2), ('A', 1)] | actual=[('B', 2), ('A', 1)] | status=MATCH
+- input='BLUE Sky' | expected=[('C', 2)] | actual=[('C', 2)] | status=MATCH
+- input='' | expected=[] | actual=[] | status=MATCH
+- input='   ' | expected=[] | actual=[] | status=MATCH
+- input='?!.' | expected=[] | actual=[] | status=MATCH
+
+3. Fresh-Process Passing Runs
+$ python3 05-agentic-rag/applied-labs/r17-t010/example.py
+exit_code: 0
+output:
+query='red apple' -> [('A', 2), ('B', 1)]
+query='ocean' -> []
+
+$ python3 -m unittest discover -s 05-agentic-rag/applied-labs/r17-t010 -p test_*.py -v
+exit_code: 0
+output:
+test_blank_and_punctuation_queries (test_example.LexicalRetrieverDoubleTests.test_blank_and_punctuation_queries) ... ok
+test_case_normalization (test_example.LexicalRetrieverDoubleTests.test_case_normalization) ... ok
+test_cli_execution_fresh_process (test_example.LexicalRetrieverDoubleTests.test_cli_execution_fresh_process) ... ok
+test_normal_query (test_example.LexicalRetrieverDoubleTests.test_normal_query) ... ok
+test_tie_break_query (test_example.LexicalRetrieverDoubleTests.test_tie_break_query) ... ok
+test_unmatched_query (test_example.LexicalRetrieverDoubleTests.test_unmatched_query) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.019s
+
+OK
+
+$ python3 05-agentic-rag/applied-labs/r17-t010/check_applied.py
+exit_code: 0
+output:
+[PASS] Q1 (Predict output): 'GREEN Apple' -> [('B', 2), ('A', 1)]
+[PASS] Q2 (Diagnose zero-overlap miss): 'ocean' -> []
+[PASS] Q3 (Boundary policy): '', '   ', '?!.' -> []
+
+4. Deliberate Failure Proof (Negative Check)
+command: python3 -c "import sys; sys.path.insert(0, '05-agentic-rag/applied-labs/r17-t010'); from example import LexicalRetrieverDouble; actual = [(h.doc_id, h.score) for h in LexicalRetrieverDouble().search('red apple')]; expected = [('C', 1)]; assert actual == expected, f'expected {expected}, got {actual}'"
+deliberately_wrong_expected: [('C', 1)]
+actual_value: [('A', 2), ('B', 1)]
+exit_code: 1
+stderr_traceback:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, '05-agentic-rag/applied-labs/r17-t010'); from example import LexicalRetrieverDouble; actual = [(h.doc_id, h.score) for h in LexicalRetrieverDouble().search('red apple')]; expected = [('C', 1)]; assert actual == expected, f'expected {expected}, got {actual}'
+                                                                                                                                                                                                                                            ^^^^^^^^^^^^^^^^^^
+AssertionError: expected [('C', 1)], got [('A', 2), ('B', 1)]

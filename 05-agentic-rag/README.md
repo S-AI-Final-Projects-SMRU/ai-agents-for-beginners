@@ -148,3 +148,31 @@ After you learn to deploy agents in [Lesson 16](../16-deploying-scalable-agents/
 ## Next Lesson
 
 [Building Trustworthy AI Agents](../06-building-trustworthy-agents/README.md)
+
+## Applied Lab R17-T010
+
+See [`applied-labs/r17-t010/README.md`](./applied-labs/r17-t010/README.md) for a small hands-on lab exercising deterministic retrieval ranking, zero-hit diagnosis, and boundary handling.
+
+> **Note:** This lab is a **lexical test double and a local simulation**—it computes deterministic word-set overlap over three static strings and is not a production vector database or semantic search engine.
+
+### Fixture Documents
+
+- `A`: `"red apple"`
+- `B`: `"green apple"`
+- `C`: `"blue sky"`
+
+### Invocation Commands (run from repository root)
+
+```bash
+python3 05-agentic-rag/applied-labs/r17-t010/example.py
+python3 -m unittest discover -s 05-agentic-rag/applied-labs/r17-t010 -p "test_*.py" -v
+python3 05-agentic-rag/applied-labs/r17-t010/check_applied.py
+```
+
+### Expected Output
+
+- `example.py`:
+  - `query='red apple' -> [('A', 2), ('B', 1)]`
+  - `query='ocean' -> []`
+- `unittest`: 6 tests run, `OK` (exit code `0`)
+- `check_applied.py`: 3 `[PASS]` lines for Q1, Q2, and Q3 (exit code `0`)
