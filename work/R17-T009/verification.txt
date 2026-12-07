@@ -1,0 +1,94 @@
+R17-T009 Fresh-Process Verification Report
+==========================================
+Simulation Notice: Local deterministic simulation/mock over synthetic scalar fixtures using Python standard library only (no model downloads, GPUs, or external APIs).
+
+1. Tool Versions & Environment
+------------------------------
+Command: python3 --version && git --version && python3 -c "import platform; print(platform.platform())"
+Output:
+Python 3.15.2
+git version 2.50.1 (Apple Git-155)
+macOS-26.6.2-arm64-arm-64bit-Mach-O
+
+2. Inputs and Expected vs. Actual Results
+-----------------------------------------
+Normal & Boundary Routing Cases (default min_confidence=0.8, min_evidence=2):
+- route_result(0.85, 2) -> expected='answer', actual='answer'
+- route_result(0.8, 2)  -> expected='answer', actual='answer'
+- route_result(0.79, 2) -> expected='review', actual='review'
+- route_result(0.9, 1)  -> expected='review', actual='review'
+- route_result(0.9, 0)  -> expected='review', actual='review'
+
+Rejection Cases:
+- route_result(-0.01, 2)        -> expected=ValueError, actual=ValueError(confidence must be finite and within [0.0, 1.0], got -0.01)
+- route_result(1.01, 2)         -> expected=ValueError, actual=ValueError(confidence must be finite and within [0.0, 1.0], got 1.01)
+- route_result(float("nan"), 2) -> expected=ValueError, actual=ValueError(confidence must be finite and within [0.0, 1.0], got nan)
+- route_result(0.9, -1)         -> expected=ValueError, actual=ValueError(evidence_count must be >= 0, got -1)
+
+3-Configuration Comparison Cases (FIXTURE_CASES = C1..C6):
+- permissive (0.6, 1): expected=6/6 answer (100.0%), 0/6 review (0.0%) | actual=6/6 answer (100.0%), 0/6 review (0.0%)
+- default    (0.8, 2): expected=3/6 answer (50.0%), 3/6 review (50.0%)  | actual=3/6 answer (50.0%), 3/6 review (50.0%)
+- strict     (0.9, 3): expected=1/6 answer (16.7%), 5/6 review (83.3%) | actual=1/6 answer (16.7%), 5/6 review (83.3%)
+
+3. Fresh-Process Passing Runs
+-----------------------------
+[Command 1] python3 09-metacognition/applied-labs/r17-t009/example.py
+Exit Code: 0
+Stderr: (empty)
+Stdout:
+SIMULATION NOTICE: Deterministic local mock over synthetic scalar fixtures.
+
+Default Threshold Routing Cases (min_confidence=0.8, min_evidence=2):
+  C1: confidence=0.95, evidence_count=3 -> answer
+  C2: confidence=0.85, evidence_count=2 -> answer
+  C3: confidence=0.80, evidence_count=2 -> answer
+  C4: confidence=0.79, evidence_count=2 -> review
+  C5: confidence=0.90, evidence_count=1 -> review
+  C6: confidence=0.65, evidence_count=1 -> review
+
+3-Configuration Comparison Summary:
+  permissive (min_conf=0.6, min_evid=1): answer=6/6 (100.0%), review=0/6 (0.0%)
+  default    (min_conf=0.8, min_evid=2): answer=3/6 (50.0%), review=3/6 (50.0%)
+  strict     (min_conf=0.9, min_evid=3): answer=1/6 (16.7%), review=5/6 (83.3%)
+
+[Command 2] python3 -m unittest discover -s 09-metacognition/applied-labs/r17-t009 -p "test_*.py" -v
+Exit Code: 0
+Output:
+test_cli_fresh_process (test_example.TestCompareConfigurations.test_cli_fresh_process) ... ok
+test_three_config_counts_and_monotonic_tradeoff (test_example.TestCompareConfigurations.test_three_config_counts_and_monotonic_tradeoff) ... ok
+test_defaults (test_example.TestRouteResult.test_defaults) ... ok
+test_normal_and_exact_boundary_answer (test_example.TestRouteResult.test_normal_and_exact_boundary_answer) ... ok
+test_rejects_invalid_inputs (test_example.TestRouteResult.test_rejects_invalid_inputs) ... ok
+test_rejects_invalid_thresholds (test_example.TestRouteResult.test_rejects_invalid_thresholds) ... ok
+test_review_boundaries (test_example.TestRouteResult.test_review_boundaries) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.018s
+
+OK
+
+[Command 3] python3 09-metacognition/applied-labs/r17-t009/check_applied.py
+Exit Code: 0
+Stderr: (empty)
+Stdout:
+[PASS] Default thresholds match contract (0.8, 2)
+[PASS] Normal and exact boundary cases route to 'answer'
+[PASS] Low-confidence and insufficient-evidence boundaries route to 'review'
+[PASS] Invalid scalar inputs raise ValueError
+[PASS] 3-configuration comparison and monotonic trade-off verified
+
+4. Deliberate Failure Proof (Fresh Subprocess)
+----------------------------------------------
+Command:
+python3 -c 'import sys; sys.path.insert(0, "09-metacognition/applied-labs/r17-t009"); from example import route_result; actual = route_result(0.79, 2); print(f"actual={actual!r}"); assert actual == "answer", f"Expected answer, got {actual!r}"'
+
+Deliberate Wrong Expected Value: 'answer'
+Actual Value: 'review'
+Exit Code: 1
+Output:
+actual='review'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, "09-metacognition/applied-labs/r17-t009"); from example import route_result; actual = route_result(0.79, 2); print(f"actual={actual!r}"); assert actual == "answer", f"Expected answer, got {actual!r}"
+                                                                                                                                                                                    ^^^^^^^^^^^^^^^^^^
+AssertionError: Expected answer, got 'review'

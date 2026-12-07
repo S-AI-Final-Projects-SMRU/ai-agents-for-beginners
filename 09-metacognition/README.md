@@ -1432,3 +1432,57 @@ Join the [Microsoft Foundry Discord](https://discord.com/invite/ATgtXmAS5D) to m
 ## Next Lesson
 
 [AI Agents in Production](../10-ai-agents-production/README.md)
+
+## Applied Lab R17-T009
+
+See [Applied Lab R17-T009: Metacognitive Confidence & Evidence Threshold Routing](./applied-labs/r17-t009/README.md) for a hands-on threshold-gating exercise.
+
+> **Simulation / Mock Notice:** This lab is a local deterministic simulation/mock built exclusively with the Python standard library over synthetic scalar fixtures. It uses no models, GPUs, or external APIs and makes no claims about real-world model accuracy, hardware, or cloud behavior.
+
+### Synthetic Fixture Summary (`C1`–`C6`)
+
+- `C1`: `(0.95, 3)` -> `answer`
+- `C2`: `(0.85, 2)` -> `answer`
+- `C3`: `(0.80, 2)` -> `answer`
+- `C4`: `(0.79, 2)` -> `review`
+- `C5`: `(0.90, 1)` -> `review`
+- `C6`: `(0.65, 1)` -> `review`
+
+### Invocation Commands
+
+```bash
+python3 09-metacognition/applied-labs/r17-t009/example.py
+python3 -m unittest discover -s 09-metacognition/applied-labs/r17-t009 -p "test_*.py" -v
+python3 09-metacognition/applied-labs/r17-t009/check_applied.py
+```
+
+### Expected Outputs
+
+`python3 09-metacognition/applied-labs/r17-t009/example.py`:
+
+```text
+SIMULATION NOTICE: Deterministic local mock over synthetic scalar fixtures.
+
+Default Threshold Routing Cases (min_confidence=0.8, min_evidence=2):
+  C1: confidence=0.95, evidence_count=3 -> answer
+  C2: confidence=0.85, evidence_count=2 -> answer
+  C3: confidence=0.80, evidence_count=2 -> answer
+  C4: confidence=0.79, evidence_count=2 -> review
+  C5: confidence=0.90, evidence_count=1 -> review
+  C6: confidence=0.65, evidence_count=1 -> review
+
+3-Configuration Comparison Summary:
+  permissive (min_conf=0.6, min_evid=1): answer=6/6 (100.0%), review=0/6 (0.0%)
+  default    (min_conf=0.8, min_evid=2): answer=3/6 (50.0%), review=3/6 (50.0%)
+  strict     (min_conf=0.9, min_evid=3): answer=1/6 (16.7%), review=5/6 (83.3%)
+```
+
+`python3 09-metacognition/applied-labs/r17-t009/check_applied.py`:
+
+```text
+[PASS] Default thresholds match contract (0.8, 2)
+[PASS] Normal and exact boundary cases route to 'answer'
+[PASS] Low-confidence and insufficient-evidence boundaries route to 'review'
+[PASS] Invalid scalar inputs raise ValueError
+[PASS] 3-configuration comparison and monotonic trade-off verified
+```
