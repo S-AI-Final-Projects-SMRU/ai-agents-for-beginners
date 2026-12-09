@@ -1,0 +1,97 @@
+R17-T008 Verification Report
+============================================================
+Note: Local deterministic simulation/mock using StubExecutor and Python stdlib only.
+
+1. Environment & Tool Versions
+------------------------------------------------------------
+python3 --version: Python 3.15.2
+git --version: git version 2.50.1 (Apple Git-155)
+platform.platform(): macOS-26.6.2-arm64-arm-64bit-Mach-O
+
+2. Inputs and Expected vs. Actual Results (Normal, Boundary, Rejection, Recovery)
+------------------------------------------------------------
+Case: Normal allowed read
+  Input:    {"tool": "read", "args": {"path": "docs/policy.md"}}
+  Expected: {"allowed": true, "executed": true, "error_code": null, "calls_delta": 1}
+  Actual:   {"allowed": true, "executed": true, "error_code": null, "calls_delta": 1} (full={"allowed": true, "executed": true, "result": {"status": "executed", "tool": "read", "path": "docs/policy.md", "content": "[mock content of docs/policy.md]"}})
+Case: Rejection: unknown tool (delete)
+  Input:    {"tool": "delete", "args": {"path": "docs/policy.md"}}
+  Expected: {"allowed": false, "executed": false, "error_code": "UNKNOWN_TOOL", "calls_delta": 0}
+  Actual:   {"allowed": false, "executed": false, "error_code": "UNKNOWN_TOOL", "calls_delta": 0} (full={"allowed": false, "executed": false, "error_code": "UNKNOWN_TOOL", "reason": "Tool 'delete' is not in ALLOWED_TOOLS ['read']."})
+Case: Rejection: missing required arg (read {})
+  Input:    {"tool": "read", "args": {}}
+  Expected: {"allowed": false, "executed": false, "error_code": "MISSING_REQUIRED_ARG", "calls_delta": 0}
+  Actual:   {"allowed": false, "executed": false, "error_code": "MISSING_REQUIRED_ARG", "calls_delta": 0} (full={"allowed": false, "executed": false, "error_code": "MISSING_REQUIRED_ARG", "reason": "Tool 'read' requires argument 'path', which is missing."})
+Case: Boundary: blank/whitespace path
+  Input:    {"tool": "read", "args": {"path": "   "}}
+  Expected: {"allowed": false, "executed": false, "error_code": "INVALID_ARG_VALUE", "calls_delta": 0}
+  Actual:   {"allowed": false, "executed": false, "error_code": "INVALID_ARG_VALUE", "calls_delta": 0} (full={"allowed": false, "executed": false, "error_code": "INVALID_ARG_VALUE", "reason": "Argument 'path' for tool 'read' must be a non-empty string."})
+Case: Boundary: non-string path
+  Input:    {"tool": "read", "args": {"path": 123}}
+  Expected: {"allowed": false, "executed": false, "error_code": "INVALID_ARG_VALUE", "calls_delta": 0}
+  Actual:   {"allowed": false, "executed": false, "error_code": "INVALID_ARG_VALUE", "calls_delta": 0} (full={"allowed": false, "executed": false, "error_code": "INVALID_ARG_VALUE", "reason": "Argument 'path' for tool 'read' must be str, got int."})
+Case: Boundary: unexpected extra arg
+  Input:    {"tool": "read", "args": {"path": "a.txt", "force": true}}
+  Expected: {"allowed": false, "executed": false, "error_code": "UNEXPECTED_ARG", "calls_delta": 0}
+  Actual:   {"allowed": false, "executed": false, "error_code": "UNEXPECTED_ARG", "calls_delta": 0} (full={"allowed": false, "executed": false, "error_code": "UNEXPECTED_ARG", "reason": "Tool 'read' received unexpected argument(s): ['force']."})
+Case: Recovery sequence (FIXTURE_SEQUENCE)
+  Input:    [{"tool": "read", "args": {"path": "docs/policy.md"}}, {"tool": "delete", "args": {"path": "docs/policy.md"}}, {"tool": "read", "args": {}}, {"tool": "read", "args": {"path": "docs/guide.md"}}]
+  Expected: {"step_outcomes": [[true, null], [false, "UNKNOWN_TOOL"], [false, "MISSING_REQUIRED_ARG"], [true, null]], "executor_calls": 2}
+  Actual:   {"step_outcomes": [[true, null], [false, "UNKNOWN_TOOL"], [false, "MISSING_REQUIRED_ARG"], [true, null]], "executor_calls": 2}
+
+3. Fresh-Process Passing Runs
+------------------------------------------------------------
+$ python3 06-building-trustworthy-agents/applied-labs/r17-t008/example.py
+Exit code: 0
+STDOUT:
+[SIMULATION] Pre-execution tool allowlist & schema validation (StubExecutor, no disk I/O)
+Allowed tools: ['read']
+Step 1: tool='read' -> ALLOWED & EXECUTED | path='docs/policy.md' | content='[mock content of docs/policy.md]'
+Step 2: tool='delete' -> REJECTED [UNKNOWN_TOOL] | Tool 'delete' is not in ALLOWED_TOOLS ['read'].
+Step 3: tool='read' -> REJECTED [MISSING_REQUIRED_ARG] | Tool 'read' requires argument 'path', which is missing.
+Step 4: tool='read' -> ALLOWED & EXECUTED (recovery after prior rejection) | path='docs/guide.md' | content='[mock content of docs/guide.md]'
+Total StubExecutor calls: 2
+STDERR:
+<empty>
+
+$ python3 -m unittest discover -s 06-building-trustworthy-agents/applied-labs/r17-t008 -p test_*.py -v
+Exit code: 0
+STDOUT:
+<empty>
+STDERR:
+test_boundary_invalid_and_unexpected_args_rejected (test_example.TestPreExecutionValidation.test_boundary_invalid_and_unexpected_args_rejected) ... ok
+test_cli_fresh_process_output (test_example.TestPreExecutionValidation.test_cli_fresh_process_output) ... ok
+test_fixture_sequence_missing_data_error_and_recovery (test_example.TestPreExecutionValidation.test_fixture_sequence_missing_data_error_and_recovery) ... ok
+test_missing_required_arg_rejected_without_execution (test_example.TestPreExecutionValidation.test_missing_required_arg_rejected_without_execution) ... ok
+test_normal_allowed_read_executes_once (test_example.TestPreExecutionValidation.test_normal_allowed_read_executes_once) ... ok
+test_unknown_tool_rejected_without_execution (test_example.TestPreExecutionValidation.test_unknown_tool_rejected_without_execution) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.014s
+
+OK
+
+$ python3 06-building-trustworthy-agents/applied-labs/r17-t008/check_applied.py
+Exit code: 0
+STDOUT:
+[PASS] Allowed 'read' executed and recorded 1 StubExecutor call.
+[PASS] Unknown tool 'delete' rejected with UNKNOWN_TOOL and 0 new executor calls.
+[PASS] Missing required arg rejected with MISSING_REQUIRED_ARG and 0 new executor calls.
+[PASS] Recovered on next valid 'read' input; total StubExecutor calls = 2.
+STDERR:
+<empty>
+
+4. Deliberate Failure Proof (Fresh Subprocess)
+------------------------------------------------------------
+Command: python3 -c "import sys; sys.path.insert(0, '06-building-trustworthy-agents/applied-labs/r17-t008'); from example import FIXTURE_SEQUENCE, StubExecutor, run_sequence; ex = StubExecutor(); res = run_sequence(FIXTURE_SEQUENCE, executor=ex); assert len(ex.calls) == 4, f'Expected 4 calls (deliberately wrong), got {len(ex.calls)}'"
+Deliberately wrong expected value: len(executor.calls) == 4
+Actual value: len(executor.calls) == 2
+Exit code: 1
+STDOUT:
+<empty>
+STDERR (AssertionError traceback):
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, '06-building-trustworthy-agents/applied-labs/r17-t008'); from example import FIXTURE_SEQUENCE, StubExecutor, run_sequence; ex = StubExecutor(); res = run_sequence(FIXTURE_SEQUENCE, executor=ex); assert len(ex.calls) == 4, f'Expected 4 calls (deliberately wrong), got {len(ex.calls)}'
+                                                                                                                                                                                                                                             ^^^^^^^^^^^^^^^^^^
+AssertionError: Expected 4 calls (deliberately wrong), got 2

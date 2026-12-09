@@ -215,3 +215,36 @@ Join the [Microsoft Foundry Discord](https://discord.com/invite/ATgtXmAS5D) to m
 ## Next Lesson
 
 [Planning Design Pattern](../07-planning-design/README.md)
+
+## Applied Lab R17-T008
+
+See [`applied-labs/r17-t008/README.md`](./applied-labs/r17-t008/README.md) for a runnable pre-execution tool allowlist and schema validation lab.
+
+> **Simulation Notice:** This lab is a local deterministic simulation using an in-memory `StubExecutor` and the Python standard library only (no disk I/O, network calls, external packages, or model/cloud services).
+
+**Fixture (`FIXTURE_SEQUENCE`):**
+
+1. `{"tool": "read", "args": {"path": "docs/policy.md"}}` -> allowed & executed (`StubExecutor` call #1)
+2. `{"tool": "delete", "args": {"path": "docs/policy.md"}}` -> rejected (`UNKNOWN_TOOL`)
+3. `{"tool": "read", "args": {}}` -> rejected (`MISSING_REQUIRED_ARG`)
+4. `{"tool": "read", "args": {"path": "docs/guide.md"}}` -> allowed & executed (recovery; `StubExecutor` call #2)
+
+**Invocation commands (from repository root):**
+
+```bash
+python3 06-building-trustworthy-agents/applied-labs/r17-t008/example.py
+python3 -m unittest discover -s 06-building-trustworthy-agents/applied-labs/r17-t008 -p "test_*.py" -v
+python3 06-building-trustworthy-agents/applied-labs/r17-t008/check_applied.py
+```
+
+**Expected output (`example.py`):**
+
+```text
+[SIMULATION] Pre-execution tool allowlist & schema validation (StubExecutor, no disk I/O)
+Allowed tools: ['read']
+Step 1: tool='read' -> ALLOWED & EXECUTED | path='docs/policy.md' | content='[mock content of docs/policy.md]'
+Step 2: tool='delete' -> REJECTED [UNKNOWN_TOOL] | Tool 'delete' is not in ALLOWED_TOOLS ['read'].
+Step 3: tool='read' -> REJECTED [MISSING_REQUIRED_ARG] | Tool 'read' requires argument 'path', which is missing.
+Step 4: tool='read' -> ALLOWED & EXECUTED (recovery after prior rejection) | path='docs/guide.md' | content='[mock content of docs/guide.md]'
+Total StubExecutor calls: 2
+```
