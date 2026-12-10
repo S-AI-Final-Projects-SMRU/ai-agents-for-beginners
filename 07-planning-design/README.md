@@ -277,3 +277,20 @@ Join the [Microsoft Foundry Discord](https://discord.com/invite/ATgtXmAS5D) to m
 ## Next Lesson
 
 [Multi-Agent Design Pattern](../08-multi-agent/README.md)
+
+## Applied Lab R17-T007
+
+See [Applied Lab R17-T007: Task-Plan Topological Validator](./applied-labs/r17-t007/README.md) for a self-contained deterministic DAG plan validator.
+
+> **Simulation / Mock Notice:** This lab uses the Python standard library only (`collections.abc`, `heapq`) to simulate local task-dependency validation. No LLM model, GPU, paid provider, or cloud API is used.
+
+- **Worked Fixture:** `{"A": [], "B": ["A"], "C": ["B"]}`
+- **Expected Execution Order:** `['A', 'B', 'C']`
+- **Run Commands:**
+
+```bash
+python3 07-planning-design/applied-labs/r17-t007/example.py
+python3 -m unittest discover -s 07-planning-design/applied-labs/r17-t007 -p "test_*.py" -v
+python3 07-planning-design/applied-labs/r17-t007/check_applied.py
+```
+

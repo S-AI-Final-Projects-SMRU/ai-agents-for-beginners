@@ -1,0 +1,107 @@
+R17-T007 Verification Report
+==========================
+Scope: Local deterministic simulation/mock (Python standard library only; no LLM, cloud service, GPU, or external package).
+
+1. Tool Versions & Platform
+---------------------------
+- python3 --version: Python 3.15.2
+- git --version: git version 2.50.1 (Apple Git-155)
+- platform.platform(): macOS-26.6.2-arm64-arm-64bit-Mach-O
+
+2. Inputs and Expected vs. Actual Results
+-----------------------------------------
+- worked_example:
+  input: {'A': [], 'B': ['A'], 'C': ['B']}
+  expected: ['A', 'B', 'C']
+  actual: ['A', 'B', 'C'] (match=True)
+- single_task (boundary):
+  input: {'A': []}
+  expected: ['A']
+  actual: ['A'] (match=True)
+- multiple_roots (boundary):
+  input: {'C': [], 'A': [], 'B': []}
+  expected: ['A', 'B', 'C']
+  actual: ['A', 'B', 'C'] (match=True)
+- diamond_dag (boundary):
+  input: {'A': [], 'B': ['A'], 'C': ['A'], 'D': ['B', 'C']}
+  expected: ['A', 'B', 'C', 'D']
+  actual: ['A', 'B', 'C', 'D'] (match=True)
+- cycle_two_node (cycle):
+  input: {'A': ['B'], 'B': ['A']}
+  expected: ValueError mentioning "Cycle"
+  actual: ValueError("Cycle detected involving tasks: ['A', 'B']")
+- cycle_self_loop (cycle):
+  input: {'A': ['A']}
+  expected: ValueError mentioning "Cycle"
+  actual: ValueError("Cycle detected involving tasks: ['A']")
+- unknown_dependency (unknown dependency):
+  input: {'A': [], 'B': ['X']}
+  expected: ValueError naming 'B' and 'X'
+  actual: ValueError("Task 'B' depends on unknown task 'X'.")
+- empty_input (boundary):
+  input: {}
+  expected: ValueError
+  actual: ValueError('Task mapping must be a non-empty mapping.')
+
+3. Fresh-Process Passing Runs
+-----------------------------
+
+3a. Command: python3 07-planning-design/applied-labs/r17-t007/example.py
+Exit code: 0
+Stdout:
+[Simulation/Mock] Deterministic task-plan topological validator (Python stdlib only; no LLM or external services).
+Worked fixture input: {'A': [], 'B': ['A'], 'C': ['B']}
+Validated execution order: ['A', 'B', 'C']
+Cycle rejection ({'A': ['B'], 'B': ['A']}): Cycle detected involving tasks: ['A', 'B']
+Unknown dependency rejection ({'A': [], 'B': ['X']}): Task 'B' depends on unknown task 'X'.
+Stderr: (empty)
+
+3b. Command: python3 -m unittest discover -s 07-planning-design/applied-labs/r17-t007 -p "test_*.py" -v
+Exit code: 0
+Stdout: (empty)
+Stderr:
+test_blank_task_id_rejected (test_example.TestPlanExecutionOrder.test_blank_task_id_rejected) ... ok
+test_cli_fresh_process (test_example.TestPlanExecutionOrder.test_cli_fresh_process) ... ok
+test_diamond_dag (test_example.TestPlanExecutionOrder.test_diamond_dag) ... ok
+test_empty_input_rejected (test_example.TestPlanExecutionOrder.test_empty_input_rejected) ... ok
+test_multiple_independent_roots_deterministic_order (test_example.TestPlanExecutionOrder.test_multiple_independent_roots_deterministic_order) ... ok
+test_self_loop_rejected (test_example.TestPlanExecutionOrder.test_self_loop_rejected) ... ok
+test_single_independent_task (test_example.TestPlanExecutionOrder.test_single_independent_task) ... ok
+test_two_node_cycle_rejected (test_example.TestPlanExecutionOrder.test_two_node_cycle_rejected) ... ok
+test_unknown_dependency_rejected (test_example.TestPlanExecutionOrder.test_unknown_dependency_rejected) ... ok
+test_worked_example_regression (test_example.TestPlanExecutionOrder.test_worked_example_regression) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.015s
+
+OK
+
+3c. Command: python3 07-planning-design/applied-labs/r17-t007/check_applied.py
+Exit code: 0
+Stdout:
+[PASS] Worked fixture {'A': [], 'B': ['A'], 'C': ['B']} -> ['A', 'B', 'C']
+[PASS] Cycle rejection (A <-> B): Cycle detected involving tasks: ['A', 'B']
+[PASS] Unknown dependency rejection (B -> X): Task 'B' depends on unknown task 'X'.
+[PASS] All R17-T007 applied checks succeeded.
+Stderr: (empty)
+
+4. Deliberate Failure Proof
+---------------------------
+Command:
+python3 -c '
+import sys
+sys.path.insert(0, "07-planning-design/applied-labs/r17-t007")
+from example import plan_execution_order
+actual = plan_execution_order({"A": [], "B": ["A"], "C": ["B"]})
+expected = ["C", "B", "A"]
+assert actual == expected, f"Deliberate failure: expected {expected}, got {actual}"
+'
+Wrong Expected Value: ['C', 'B', 'A']
+Actual Value: ['A', 'B', 'C']
+Exit Code: 1
+Stderr Traceback:
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert actual == expected, f"Deliberate failure: expected {expected}, got {actual}"
+           ^^^^^^^^^^^^^^^^^^
+AssertionError: Deliberate failure: expected ['C', 'B', 'A'], got ['A', 'B', 'C']
