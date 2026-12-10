@@ -1,0 +1,73 @@
+=== 1. TOOL VERSIONS ===
+python3: 3.15.2 (v3.15.2:5e58eaad7c5, Oct 25 2026, 14:19:34) [Clang 21.0.0 (clang-2100.1.1.101)]
+git: git version 2.54.0 (Apple Git-157)
+platform: macOS-27.2.1-arm64-arm-64bit-Mach-O
+
+=== 2. INPUTS AND EXPECTED VS ACTUAL RESULTS ===
+[normal]
+  input:    ["inspect", "answer", "stop"]
+  expected: status='stopped', steps_taken=3, calls=['inspect', 'answer']
+  actual:   status='stopped', steps_taken=3, calls=['inspect', 'answer']
+[endless_budget]
+  input:    itertools.repeat("inspect")
+  expected: status='budget_exceeded', steps_taken=3, calls=['inspect', 'inspect', 'inspect']
+  actual:   status='budget_exceeded', steps_taken=3, calls=['inspect', 'inspect', 'inspect']
+[post_stop_guard]
+  input:    ["inspect", "stop", "answer"]
+  expected: status='stopped', steps_taken=2, calls=['inspect']
+  actual:   status='stopped', steps_taken=2, calls=['inspect']
+[custom_callable]
+  input:    ["inspect", "answer", "stop"] with custom_fn
+  expected: status='stopped', steps_taken=3, calls=['inspect', 'answer'], outputs=['custom:inspect', 'custom:answer', 'terminated']
+  actual:   status='stopped', steps_taken=3, calls=['inspect', 'answer'], outputs=['custom:inspect', 'custom:answer', 'terminated']
+
+=== 3. FRESH-PROCESS PASSING RUNS ===
+$ python3 01-intro-to-ai-agents/applied-labs/r17-t005/example.py
+exit_code: 0
+--- stdout ---
+R17-T005 Deterministic Local Simulation (no LLM, no network, stdlib only)
+[normal] status='stopped' steps_taken=3 adapter.calls=['inspect', 'answer'] trace=[(1: inspect -> 'observed: local fixture state'), (2: answer -> 'drafted: deterministic local answer'), (3: stop -> 'terminated')]
+[endless_budget] status='budget_exceeded' steps_taken=3 adapter.calls=['inspect', 'inspect', 'inspect'] trace=[(1: inspect -> 'observed: local fixture state'), (2: inspect -> 'observed: local fixture state'), (3: inspect -> 'observed: local fixture state')]
+[post_stop_guard] status='stopped' steps_taken=2 adapter.calls=['inspect'] trace=[(1: inspect -> 'observed: local fixture state'), (2: stop -> 'terminated')]
+--- stderr ---
+
+$ python3 -m unittest discover -s 01-intro-to-ai-agents/applied-labs/r17-t005 -p test_*.py -v
+exit_code: 0
+--- stdout ---
+
+--- stderr ---
+test_boundary_and_invalid_inputs (test_example.ScriptedAgentTests.test_boundary_and_invalid_inputs) ... ok
+test_callable_interface_decoupling (test_example.ScriptedAgentTests.test_callable_interface_decoupling) ... ok
+test_cli_fresh_process (test_example.ScriptedAgentTests.test_cli_fresh_process) ... ok
+test_endless_and_overlong_plans_cap_at_max_steps (test_example.ScriptedAgentTests.test_endless_and_overlong_plans_cap_at_max_steps) ... ok
+test_no_tool_called_after_stop (test_example.ScriptedAgentTests.test_no_tool_called_after_stop) ... ok
+test_normal_termination (test_example.ScriptedAgentTests.test_normal_termination) ... ok
+test_plan_exhausted_when_finite_plan_has_no_stop (test_example.ScriptedAgentTests.test_plan_exhausted_when_finite_plan_has_no_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.021s
+
+OK
+$ python3 01-intro-to-ai-agents/applied-labs/r17-t005/check_applied.py
+exit_code: 0
+--- stdout ---
+[PASS] normal termination: [inspect, answer, stop] -> stopped in 3 steps
+[PASS] endless plan cap: stopped at 3 steps with status='budget_exceeded'
+[PASS] post-stop guard: zero tool calls executed after 'stop'
+[PASS] callable interface swap: custom local adapter executed identically
+--- stderr ---
+
+
+=== 4. DELIBERATE FAILURE PROOF ===
+command: python3 -c "import itertools, sys; sys.path.insert(0, '01-intro-to-ai-agents/applied-labs/r17-t005'); import example; r = example.run_scripted_agent(itertools.repeat('inspect'), example.DeterministicLocalAdapter()); assert r.status == 'stopped', f'Expected stopped, got {r.status!r}'"
+wrong_expected_value: 'stopped'
+actual_value: 'budget_exceeded'
+exit_code: 1
+--- stdout ---
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import itertools, sys; sys.path.insert(0, '01-intro-to-ai-agents/applied-labs/r17-t005'); import example; r = example.run_scripted_agent(itertools.repeat('inspect'), example.DeterministicLocalAdapter()); assert r.status == 'stopped', f'Expected stopped, got {r.status!r}'
+                                                                                                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Expected stopped, got 'budget_exceeded'

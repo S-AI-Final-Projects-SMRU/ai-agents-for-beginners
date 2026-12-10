@@ -146,3 +146,34 @@ Once you learn to deploy agents in [Lesson 16](../16-deploying-scalable-agents/R
 ## Next Lesson
 
 [Exploring Agentic Frameworks](../02-explore-agentic-frameworks/README.md)
+
+---
+
+## Applied Lab R17-T005
+
+> **Simulation / Mock Notice:** This applied lab is a **local deterministic simulation/mock** built with the Python standard library only. It uses a scripted action fixture and an in-memory deterministic callable adapter (`DeterministicLocalAdapter`) — no LLM, cloud API, network service, or GPU is used.
+
+Explore step budgets, explicit termination, and action traceability in [`applied-labs/r17-t005/README.md`](./applied-labs/r17-t005/README.md).
+
+### Fixtures & Expected Outputs (`MAX_STEPS = 3`)
+
+- **Normal fixture** (`["inspect", "answer", "stop"]`): `status='stopped'`, `steps_taken=3`, `adapter.calls=['inspect', 'answer']`
+- **Endless `inspect` stream** (`itertools.repeat("inspect")`): `status='budget_exceeded'`, `steps_taken=3`, `adapter.calls=['inspect', 'inspect', 'inspect']`
+- **Post-stop guard** (`["inspect", "stop", "answer"]`): `status='stopped'`, `steps_taken=2`, `adapter.calls=['inspect']`
+
+### Invocation Commands (from repository root)
+
+```bash
+python3 01-intro-to-ai-agents/applied-labs/r17-t005/example.py
+python3 -m unittest discover -s 01-intro-to-ai-agents/applied-labs/r17-t005 -p "test_*.py" -v
+python3 01-intro-to-ai-agents/applied-labs/r17-t005/check_applied.py
+```
+
+Exact CLI stdout from `example.py`:
+
+```text
+R17-T005 Deterministic Local Simulation (no LLM, no network, stdlib only)
+[normal] status='stopped' steps_taken=3 adapter.calls=['inspect', 'answer'] trace=[(1: inspect -> 'observed: local fixture state'), (2: answer -> 'drafted: deterministic local answer'), (3: stop -> 'terminated')]
+[endless_budget] status='budget_exceeded' steps_taken=3 adapter.calls=['inspect', 'inspect', 'inspect'] trace=[(1: inspect -> 'observed: local fixture state'), (2: inspect -> 'observed: local fixture state'), (3: inspect -> 'observed: local fixture state')]
+[post_stop_guard] status='stopped' steps_taken=2 adapter.calls=['inspect'] trace=[(1: inspect -> 'observed: local fixture state'), (2: stop -> 'terminated')]
+```
