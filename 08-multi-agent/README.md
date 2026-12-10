@@ -198,3 +198,30 @@ Join the [Microsoft Foundry Discord](https://discord.com/invite/ATgtXmAS5D) to m
 ## Next Lesson
 
 [Metacognition in AI Agents](../09-metacognition/README.md)
+
+## Applied Lab R17-T006
+
+See [`applied-labs/r17-t006/README.md`](./applied-labs/r17-t006/README.md) for a hands-on dependency-graph validator and before/after refactoring walkthrough.
+
+> **Simulation / Mock Notice:** This lab is a local deterministic simulation/mock using the Python standard library only. It uses no LLM, GPU, paid provider, or external API.
+
+**Fixture:**
+
+```python
+{"A": [], "B": ["A"], "C": ["B"]}
+```
+
+**Invocation commands (from repository root):**
+
+```bash
+python3 08-multi-agent/applied-labs/r17-t006/example.py
+python3 -m unittest discover -s 08-multi-agent/applied-labs/r17-t006 -p "test_*.py" -v
+python3 08-multi-agent/applied-labs/r17-t006/check_applied.py
+```
+
+**Expected execution order (`example.py` / `check_applied.py`):**
+
+```text
+['A', 'B', 'C']
+```
+
