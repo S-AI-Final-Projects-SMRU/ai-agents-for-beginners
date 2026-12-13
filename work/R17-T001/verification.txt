@@ -1,0 +1,74 @@
+R17-T001 Fresh-Process Verification Log
+============================================================
+Scope: Local deterministic simulation/mock (Python stdlib only; no LLM, cloud API, or GPU).
+
+## 1. Tool Versions & Platform
+$ python3 --version
+exit_code: 0
+Python 3.15.2
+$ git --version
+exit_code: 0
+git version 2.54.0 (Apple Git-157)
+platform.platform(): macOS-27.2.1-arm64-arm-64bit-Mach-O
+
+## 2. Inputs & Expected vs. Actual Results
+- Normal plan ['inspect', 'answer', 'stop']: expected status='stopped', steps_taken=3, tool_calls=('inspect', 'answer') | actual status='stopped', steps_taken=3, tool_calls=('inspect', 'answer')
+- Endless plan itertools.repeat('inspect'): expected status='budget_exceeded', steps_taken=3, tool_calls=('inspect', 'inspect', 'inspect') | actual status='budget_exceeded', steps_taken=3, tool_calls=('inspect', 'inspect', 'inspect')
+- Post-stop guard ['inspect', 'stop', 'answer']: expected status='stopped', steps_taken=2, tool_calls=('inspect',) | actual status='stopped', steps_taken=2, tool_calls=('inspect',)
+- Empty plan []: expected status='plan_exhausted', steps_taken=0, tool_calls=() | actual status='plan_exhausted', steps_taken=0, tool_calls=()
+- Invalid max_steps=0: expected ValueError | actual: ValueError(max_steps must be >= 1, got 0)
+- Unknown action ['delete']: expected ValueError | actual: ValueError(Unknown action: 'delete')
+
+## 3. Fresh-Process Passing Runs
+$ python3 01-intro-to-ai-agents/applied-labs/r17-t001/example.py
+exit_code: 0
+--- stdout ---
+R17-T001 Local Deterministic Simulation/Mock (stdlib only; no LLM, cloud API, or GPU)
+[normal] status='stopped' steps_taken=3 tool_calls=('inspect', 'answer') trace=[(1: inspect -> 'observed local fixture'), (2: answer -> 'generated local answer'), (3: stop -> 'terminated')]
+[endless_budget] status='budget_exceeded' steps_taken=3 tool_calls=('inspect', 'inspect', 'inspect') trace=[(1: inspect -> 'observed local fixture'), (2: inspect -> 'observed local fixture'), (3: inspect -> 'observed local fixture')]
+[post_stop_guard] status='stopped' steps_taken=2 tool_calls=('inspect',) trace=[(1: inspect -> 'observed local fixture'), (2: stop -> 'terminated')]
+--- stderr ---
+(empty)
+
+$ python3 -m unittest discover -s 01-intro-to-ai-agents/applied-labs/r17-t001 -p test_*.py -v
+exit_code: 0
+--- stdout ---
+(empty)
+--- stderr ---
+test_cli_fresh_process (test_example.TestScriptedAgentSimulation.test_cli_fresh_process) ... ok
+test_empty_plan_exhausted (test_example.TestScriptedAgentSimulation.test_empty_plan_exhausted) ... ok
+test_endless_plan_budget_cap_finite_over_budget (test_example.TestScriptedAgentSimulation.test_endless_plan_budget_cap_finite_over_budget) ... ok
+test_endless_plan_budget_cap_stream (test_example.TestScriptedAgentSimulation.test_endless_plan_budget_cap_stream) ... ok
+test_invalid_max_steps_raises_value_error (test_example.TestScriptedAgentSimulation.test_invalid_max_steps_raises_value_error) ... ok
+test_no_tool_called_after_immediate_stop (test_example.TestScriptedAgentSimulation.test_no_tool_called_after_immediate_stop) ... ok
+test_no_tool_called_after_stop_mid_plan (test_example.TestScriptedAgentSimulation.test_no_tool_called_after_stop_mid_plan) ... ok
+test_normal_termination (test_example.TestScriptedAgentSimulation.test_normal_termination) ... ok
+test_unknown_action_raises_value_error (test_example.TestScriptedAgentSimulation.test_unknown_action_raises_value_error) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.080s
+
+OK
+
+$ python3 01-intro-to-ai-agents/applied-labs/r17-t001/check_applied.py
+exit_code: 0
+--- stdout ---
+[PASS] normal termination: stopped in 3 steps with 2 mock tool calls
+[PASS] endless plan cap: halted at 3 steps with budget_exceeded
+[PASS] post-stop guard: zero mock tool calls executed after 'stop'
+--- stderr ---
+(empty)
+
+## 4. Deliberate Failure Proof
+Command: python3 -c "import itertools, sys; sys.path.insert(0, '01-intro-to-ai-agents/applied-labs/r17-t001'); from example import run_scripted_agent; res = run_scripted_agent(itertools.repeat('inspect')); assert res.status == 'stopped', f"expected 'stopped', got {res.status!r}""
+Wrong expected value: 'stopped'
+Actual value: 'budget_exceeded'
+exit_code: 1
+--- stdout ---
+(empty)
+--- stderr (AssertionError traceback) ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import itertools, sys; sys.path.insert(0, '01-intro-to-ai-agents/applied-labs/r17-t001'); from example import run_scripted_agent; res = run_scripted_agent(itertools.repeat('inspect')); assert res.status == 'stopped', f"expected 'stopped', got {res.status!r}"
+                                                                                                                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: expected 'stopped', got 'budget_exceeded'

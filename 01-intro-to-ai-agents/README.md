@@ -160,6 +160,17 @@ Explore step budgets, explicit termination, and action traceability in [`applied
 - **Normal fixture** (`["inspect", "answer", "stop"]`): `status='stopped'`, `steps_taken=3`, `adapter.calls=['inspect', 'answer']`
 - **Endless `inspect` stream** (`itertools.repeat("inspect")`): `status='budget_exceeded'`, `steps_taken=3`, `adapter.calls=['inspect', 'inspect', 'inspect']`
 - **Post-stop guard** (`["inspect", "stop", "answer"]`): `status='stopped'`, `steps_taken=2`, `adapter.calls=['inspect']`
+## Applied Lab R17-T001
+
+> **Simulation / Mock Notice:** This lab is a **local deterministic simulation/mock** built with the Python standard library only. It runs a minimal scripted fixture against fixed in-memory tool outputs (`MOCK_TOOL_OUTPUTS`) — no LLM, cloud API, external service, or GPU is used.
+
+Explore step budgets (`MAX_STEPS = 3`), explicit termination (`"stop"`), bounded tool calls, and step-by-step traceability in [`applied-labs/r17-t001/README.md`](./applied-labs/r17-t001/README.md).
+
+### Fixtures & Expected Outputs (`MAX_STEPS = 3`)
+
+- **Normal plan** (`["inspect", "answer", "stop"]`): `status='stopped'`, `steps_taken=3`, `tool_calls=('inspect', 'answer')`
+- **Endless `inspect` stream** (`itertools.repeat("inspect")`): `status='budget_exceeded'`, `steps_taken=3`, `tool_calls=('inspect', 'inspect', 'inspect')`
+- **Post-stop guard** (`["inspect", "stop", "answer"]`): `status='stopped'`, `steps_taken=2`, `tool_calls=('inspect',)` (`"answer"` is never called)
 
 ### Invocation Commands (from repository root)
 
@@ -167,6 +178,9 @@ Explore step budgets, explicit termination, and action traceability in [`applied
 python3 01-intro-to-ai-agents/applied-labs/r17-t005/example.py
 python3 -m unittest discover -s 01-intro-to-ai-agents/applied-labs/r17-t005 -p "test_*.py" -v
 python3 01-intro-to-ai-agents/applied-labs/r17-t005/check_applied.py
+python3 01-intro-to-ai-agents/applied-labs/r17-t001/example.py
+python3 -m unittest discover -s 01-intro-to-ai-agents/applied-labs/r17-t001 -p "test_*.py" -v
+python3 01-intro-to-ai-agents/applied-labs/r17-t001/check_applied.py
 ```
 
 Exact CLI stdout from `example.py`:
@@ -176,4 +190,8 @@ R17-T005 Deterministic Local Simulation (no LLM, no network, stdlib only)
 [normal] status='stopped' steps_taken=3 adapter.calls=['inspect', 'answer'] trace=[(1: inspect -> 'observed: local fixture state'), (2: answer -> 'drafted: deterministic local answer'), (3: stop -> 'terminated')]
 [endless_budget] status='budget_exceeded' steps_taken=3 adapter.calls=['inspect', 'inspect', 'inspect'] trace=[(1: inspect -> 'observed: local fixture state'), (2: inspect -> 'observed: local fixture state'), (3: inspect -> 'observed: local fixture state')]
 [post_stop_guard] status='stopped' steps_taken=2 adapter.calls=['inspect'] trace=[(1: inspect -> 'observed: local fixture state'), (2: stop -> 'terminated')]
+R17-T001 Local Deterministic Simulation/Mock (stdlib only; no LLM, cloud API, or GPU)
+[normal] status='stopped' steps_taken=3 tool_calls=('inspect', 'answer') trace=[(1: inspect -> 'observed local fixture'), (2: answer -> 'generated local answer'), (3: stop -> 'terminated')]
+[endless_budget] status='budget_exceeded' steps_taken=3 tool_calls=('inspect', 'inspect', 'inspect') trace=[(1: inspect -> 'observed local fixture'), (2: inspect -> 'observed local fixture'), (3: inspect -> 'observed local fixture')]
+[post_stop_guard] status='stopped' steps_taken=2 tool_calls=('inspect',) trace=[(1: inspect -> 'observed local fixture'), (2: stop -> 'terminated')]
 ```
