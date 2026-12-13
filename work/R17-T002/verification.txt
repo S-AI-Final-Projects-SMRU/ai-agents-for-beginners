@@ -1,0 +1,88 @@
+R17-T002 Fresh-Process Verification Log
+============================================================
+Scope: Lexical test double and local simulation (not production vector search; Python stdlib only).
+
+## 1. Tool Versions & Platform
+$ python3 --version
+exit_code: 0
+Python 3.15.2
+$ git --version
+exit_code: 0
+git version 2.54.0 (Apple Git-157)
+platform.platform(): macOS-27.2.1-arm64-arm-64bit-Mach-O
+
+## 2. Inputs & Expected vs. Actual Results
+- Smallest valid 'sky' ('sky'): expected=[('C', 1)] | actual=[('C', 1)]
+- Smallest valid 'red' ('red'): expected=[('A', 1)] | actual=[('A', 1)]
+- Core ranking 'red apple' ('red apple'): expected=[('A', 2), ('B', 1)] | actual=[('A', 2), ('B', 1)]
+- Boundary tie-break 'apple' ('apple'): expected=[('A', 1), ('B', 1)] | actual=[('A', 1), ('B', 1)]
+- Boundary zero-overlap 'ocean' ('ocean'): expected=[] | actual=[]
+- Boundary empty '' (''): expected=[] | actual=[]
+- Boundary whitespace '   ' ('   '): expected=[] | actual=[]
+- Boundary punctuation-only '?!.' ('?!.'): expected=[] | actual=[]
+- Boundary case/punctuation 'RED, Apple!' ('RED, Apple!'): expected=[('A', 2), ('B', 1)] | actual=[('A', 2), ('B', 1)]
+- Invalid query None: expected=TypeError | actual=TypeError(Query must be a str.)
+- Invalid query 123: expected=TypeError | actual=TypeError(Query must be a str.)
+- Invalid docs (empty dict {}): expected=ValueError | actual=ValueError(Documents mapping must not be empty.)
+- Invalid docs (empty doc_id): expected=ValueError | actual=ValueError(Document ID must be a non-empty str.)
+- Invalid docs (non-str text): expected=TypeError | actual=TypeError(Document text must be a str.)
+
+## 3. Fresh-Process Passing Runs
+$ python3 05-agentic-rag/applied-labs/r17-t002/example.py
+exit_code: 0
+--- stdout ---
+R17-T002 Lexical Test Double & Local Simulation (not production vector search; stdlib only)
+[smallest_valid] query='sky' -> [('C', 1)]
+[core_ranking] query='red apple' -> [('A', 2), ('B', 1)]
+[tie_boundary] query='apple' -> [('A', 1), ('B', 1)]
+[zero_overlap] query='ocean' -> []
+[empty_token_boundary] query='   ' -> []
+[invalid_query] query=None -> TypeError(Query must be a str.)
+--- stderr ---
+(empty)
+
+$ python3 -m unittest discover -s 05-agentic-rag/applied-labs/r17-t002 -p test_*.py -v
+exit_code: 0
+--- stdout ---
+(empty)
+--- stderr ---
+test_boundary_case_and_punctuation_normalization (test_example.TestLexicalRetrieverDouble.test_boundary_case_and_punctuation_normalization) ... ok
+test_boundary_empty_whitespace_and_punctuation_only (test_example.TestLexicalRetrieverDouble.test_boundary_empty_whitespace_and_punctuation_only) ... ok
+test_boundary_tie_break_deterministic (test_example.TestLexicalRetrieverDouble.test_boundary_tie_break_deterministic) ... ok
+test_boundary_zero_overlap (test_example.TestLexicalRetrieverDouble.test_boundary_zero_overlap) ... ok
+test_cli_fresh_process (test_example.TestLexicalRetrieverDouble.test_cli_fresh_process) ... ok
+test_core_ranking_with_citations (test_example.TestLexicalRetrieverDouble.test_core_ranking_with_citations) ... ok
+test_invalid_documents_raise_errors (test_example.TestLexicalRetrieverDouble.test_invalid_documents_raise_errors) ... ok
+test_invalid_query_types_raise_type_error (test_example.TestLexicalRetrieverDouble.test_invalid_query_types_raise_type_error) ... ok
+test_smallest_valid_cases (test_example.TestLexicalRetrieverDouble.test_smallest_valid_cases) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.021s
+
+OK
+
+$ python3 05-agentic-rag/applied-labs/r17-t002/check_applied.py
+exit_code: 0
+--- stdout ---
+[PASS] smallest valid ('sky'): [('C', 1)]
+[PASS] core ranking ('red apple'): [('A', 2), ('B', 1)]
+[PASS] tie-break ('apple'): [('A', 1), ('B', 1)]
+[PASS] zero-overlap ('ocean'): []
+[PASS] empty-token boundary ('', '   ', '?!.'): []
+[PASS] invalid query type (None): raised TypeError
+--- stderr ---
+(empty)
+
+## 4. Deliberate Failure Proof
+Command: python3 -c "import sys; sys.path.insert(0, '05-agentic-rag/applied-labs/r17-t002'); from example import LexicalRetrieverDouble; actual = [(h.doc_id, h.score) for h in LexicalRetrieverDouble().search('red apple')]; assert actual == [('B', 2), ('A', 1)], f"expected [('B', 2), ('A', 1)], got {actual!r}""
+Wrong expected value: [('B', 2), ('A', 1)]
+Actual value: [('A', 2), ('B', 1)]
+exit_code: 1
+--- stdout ---
+(empty)
+--- stderr (AssertionError traceback) ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, '05-agentic-rag/applied-labs/r17-t002'); from example import LexicalRetrieverDouble; actual = [(h.doc_id, h.score) for h in LexicalRetrieverDouble().search('red apple')]; assert actual == [('B', 2), ('A', 1)], f"expected [('B', 2), ('A', 1)], got {actual!r}"
+                                                                                                                                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: expected [('B', 2), ('A', 1)], got [('A', 2), ('B', 1)]

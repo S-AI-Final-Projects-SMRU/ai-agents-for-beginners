@@ -176,3 +176,41 @@ python3 05-agentic-rag/applied-labs/r17-t010/check_applied.py
   - `query='ocean' -> []`
 - `unittest`: 6 tests run, `OK` (exit code `0`)
 - `check_applied.py`: 3 `[PASS]` lines for Q1, Q2, and Q3 (exit code `0`)
+---
+
+## Applied Lab R17-T002
+
+> **Simulation / Test Double Notice:** This applied lab is a **lexical test double and local simulation (not production vector search)** using the Python standard library only. It runs deterministically in memory with no embeddings, cloud retrieval service, LLM, or GPU.
+
+Explore query normalization, lexical overlap ranking, deterministic tie-breaking, empty-result boundaries, and `doc_id` citations in [`applied-labs/r17-t002/README.md`](./applied-labs/r17-t002/README.md).
+
+### Fixture & Expected Outputs
+
+Fixture documents (`FIXTURE_DOCUMENTS`): `A="red apple"`, `B="green apple"`, `C="blue sky"`.
+
+- `"red apple"` -> `[('A', 2), ('B', 1)]`
+- `"ocean"` -> `[]`
+- `"sky"` -> `[('C', 1)]`
+- `"apple"` -> `[('A', 1), ('B', 1)]`
+- `"   "` -> `[]`
+- `None` -> `TypeError(Query must be a str.)`
+
+### Invocation Commands (from repository root)
+
+```bash
+python3 05-agentic-rag/applied-labs/r17-t002/example.py
+python3 -m unittest discover -s 05-agentic-rag/applied-labs/r17-t002 -p "test_*.py" -v
+python3 05-agentic-rag/applied-labs/r17-t002/check_applied.py
+```
+
+Exact CLI stdout from `example.py`:
+
+```text
+R17-T002 Lexical Test Double & Local Simulation (not production vector search; stdlib only)
+[smallest_valid] query='sky' -> [('C', 1)]
+[core_ranking] query='red apple' -> [('A', 2), ('B', 1)]
+[tie_boundary] query='apple' -> [('A', 1), ('B', 1)]
+[zero_overlap] query='ocean' -> []
+[empty_token_boundary] query='   ' -> []
+[invalid_query] query=None -> TypeError(Query must be a str.)
+```
