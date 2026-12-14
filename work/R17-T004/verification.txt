@@ -1,0 +1,94 @@
+R17-T004 Verification Report
+===========================
+Scope: Local simulation/mock (Python standard library only; no real hardware, cloud services, or model performance claims).
+
+1. Tool Versions
+----------------
+- python3 --version: Python 3.15.2
+- git --version: git version 2.54.0 (Apple Git-157)
+- platform.platform(): macOS-27.2.1-arm64-arm-64bit-Mach-O
+
+2. Inputs and Expected vs. Actual Results
+-----------------------------------------
+Inputs (FIXTURE_EVENTS, 9 events across 3 requests, with "prompt" strings on all 3 "start" events):
+- Request A: start@100 (with "prompt"), tool_call@103, tool_call@108, end@112 (status="success")
+  - Expected: duration_ms=12, tool_call_count=2, status="success", prompt redacted
+  - Actual:   duration_ms=12, tool_call_count=2, status="success", start_ms=100, end_ms=112, prompt redacted
+- Request B: start@200 (with "prompt"), tool_call@204, end@207 (status="failure")
+  - Expected: duration_ms=7, tool_call_count=1, status="failure", prompt redacted
+  - Actual:   duration_ms=7, tool_call_count=1, status="failure", start_ms=200, end_ms=207, prompt redacted
+- Request C: start@300 (with "prompt"), tool_call@305, no end
+  - Expected: duration_ms=None (not 0), tool_call_count=1, status="incomplete", prompt redacted
+  - Actual:   duration_ms=None (!= 0), tool_call_count=1, status="incomplete", start_ms=300, end_ms=None, prompt redacted
+- State Invariants:
+  - Expected: 9 immutable intermediate snapshots (1 per event), monotonically non-decreasing tool_call_count per request, exact derivation of final summaries from last snapshot, duration_ms is None for incomplete traces
+  - Actual:   PASS (9 snapshots == 9 events, all invariants verified)
+
+3. Fresh-Process Verification Runs (Exit 0)
+-------------------------------------------
+
+Command 1:
+$ python3 10-ai-agents-production/applied-labs/r17-t004/example.py
+Exit code: 0
+Output:
+R17-T004 Local Trace Aggregator Simulation (stdlib-only mock; no real services)
+
+Step Snapshots:
+  Step 1: [A:start@100] -> A(status=incomplete, tools=0, dur=None)
+  Step 2: [A:tool_call@103] -> A(status=incomplete, tools=1, dur=None)
+  Step 3: [A:tool_call@108] -> A(status=incomplete, tools=2, dur=None)
+  Step 4: [A:end@112] -> A(status=success, tools=2, dur=12)
+  Step 5: [B:start@200] -> A(status=success, tools=2, dur=12) | B(status=incomplete, tools=0, dur=None)
+  Step 6: [B:tool_call@204] -> A(status=success, tools=2, dur=12) | B(status=incomplete, tools=1, dur=None)
+  Step 7: [B:end@207] -> A(status=success, tools=2, dur=12) | B(status=failure, tools=1, dur=7)
+  Step 8: [C:start@300] -> A(status=success, tools=2, dur=12) | B(status=failure, tools=1, dur=7) | C(status=incomplete, tools=0, dur=None)
+  Step 9: [C:tool_call@305] -> A(status=success, tools=2, dur=12) | B(status=failure, tools=1, dur=7) | C(status=incomplete, tools=1, dur=None)
+
+Final Summaries:
+  A: status=success, duration_ms=12, tool_call_count=2, start_ms=100, end_ms=112
+  B: status=failure, duration_ms=7, tool_call_count=1, start_ms=200, end_ms=207
+  C: status=incomplete, duration_ms=None, tool_call_count=1, start_ms=300, end_ms=None
+
+Invariants: PASS (9 snapshots == 9 events, monotonic tool_call_count, final summaries derived from last snapshot, incomplete duration_ms=None, prompts redacted)
+
+Command 2:
+$ python3 -m unittest discover -s 10-ai-agents-production/applied-labs/r17-t004 -p "test_*.py" -v
+Exit code: 0
+Output:
+test_boundary_empty_input (test_example.TraceAggregatorTests.test_boundary_empty_input) ... ok
+test_boundary_zero_ms_completed_trace (test_example.TraceAggregatorTests.test_boundary_zero_ms_completed_trace) ... ok
+test_error_invalid_events (test_example.TraceAggregatorTests.test_error_invalid_events) ... ok
+test_error_inverted_timestamps (test_example.TraceAggregatorTests.test_error_inverted_timestamps) ... ok
+test_error_missing_start (test_example.TraceAggregatorTests.test_error_missing_start) ... ok
+test_fixture_summaries_abc (test_example.TraceAggregatorTests.test_fixture_summaries_abc) ... ok
+test_fresh_process_cli_execution (test_example.TraceAggregatorTests.test_fresh_process_cli_execution) ... ok
+test_step_by_step_invariants_and_immutability (test_example.TraceAggregatorTests.test_step_by_step_invariants_and_immutability) ... ok
+test_verify_state_invariants_rejects_broken_result (test_example.TraceAggregatorTests.test_verify_state_invariants_rejects_broken_result) ... ok
+test_zero_prompt_leakage_in_snapshots_and_summaries (test_example.TraceAggregatorTests.test_zero_prompt_leakage_in_snapshots_and_summaries) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.022s
+
+OK
+
+Command 3:
+$ python3 10-ai-agents-production/applied-labs/r17-t004/check_applied.py
+Exit code: 0
+Output:
+[PASS] Request A: duration_ms=12, tool_call_count=2, status=success
+[PASS] Request B: duration_ms=7, tool_call_count=1, status=failure
+[PASS] Request C: duration_ms=None (!= 0), tool_call_count=1, status=incomplete
+[PASS] Prompt redaction: 3 raw prompts discarded from snapshots and summaries
+[PASS] State invariants: 9 snapshots == 9 events, monotonic tool_call_count, exact last-snapshot derivation, incomplete duration_ms is None
+
+4. Deliberate Failure Run (Fresh Subprocess, Non-Zero Exit)
+----------------------------------------------------------
+Command:
+$ python3 -c 'import sys; sys.path.insert(0, "10-ai-agents-production/applied-labs/r17-t004"); from example import FIXTURE_EVENTS, aggregate_traces; summaries = aggregate_traces(FIXTURE_EVENTS).summaries; assert summaries["C"].duration_ms == 0'
+Exit code: 1
+Output:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, "10-ai-agents-production/applied-labs/r17-t004"); from example import FIXTURE_EVENTS, aggregate_traces; summaries = aggregate_traces(FIXTURE_EVENTS).summaries; assert summaries["C"].duration_ms == 0
+                                                                                                                                                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

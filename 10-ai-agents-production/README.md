@@ -170,3 +170,10 @@ Join the [Microsoft Foundry Discord](https://discord.com/invite/ATgtXmAS5D) to m
 ## Next Lesson
 
 [Agentic Protocols](../11-agentic-protocols/README.md)
+
+## Applied Lab R17-T004
+
+Practice trace correlation (`request_id`), latency/status aggregation, prompt redaction, incomplete trace handling (`duration_ms=None`), and step-by-step state invariants in a local Python standard-library simulation/mock:
+
+- [Applied Lab R17-T004: Local Trace Aggregator](./applied-labs/r17-t004/README.md)
+
